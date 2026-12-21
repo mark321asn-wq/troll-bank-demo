@@ -1,0 +1,48 @@
+<!doctype html><html lang="en-AU"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Troll Bank Demo</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Bank Demo">
+<meta name="theme-color" content="#161619"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.json">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4f1;color:#161619;font:16px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:#161619;color:white;position:sticky;top:0;z-index:1;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;text-align:center;font-size:14px;font-weight:700}
+header b{color:#ff7782;margin-right:8px}main{max-width:510px;margin:auto;padding:20px 16px calc(32px + env(safe-area-inset-bottom))}
+h1{font-size:30px;letter-spacing:-1px;margin:0 0 16px}h2{font-size:19px;margin:0 0 8px}small,footer{color:#626268;font-size:13px}
+section{padding:18px;border-radius:20px;background:white;margin-bottom:16px}article{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 0}article+article{border-top:1px solid #eee}article:last-child{padding-bottom:0}article b{white-space:nowrap}
+.hero{background:radial-gradient(circle at 105% 135%,#f13549 0 28%,#ac1e34 28% 37%,transparent 37%),#19191d;color:white;padding:23px 20px}
+strong{display:block;font-size:clamp(29px,8vw,40px);margin:4px 0 18px;letter-spacing:-1px}
+button,input,select{font:inherit;border-radius:13px;border:0;padding:13px;background:#ecebed;color:inherit;cursor:pointer}button{font-weight:650}nav{display:flex;margin-bottom:18px;gap:6px}nav button{flex:1;font-size:14px;padding:12px 4px}button[aria-pressed=true]{background:#19191d;color:white}
+.primary{background:#c71934;color:white;width:100%}.hero button{background:white;color:#171719;padding:11px 16px}
+input,select{width:100%;margin:6px 0 16px}footer{display:flex;align-items:center;justify-content:space-between}footer button{background:none;text-decoration:underline}p{margin:10px 0 16px}output{display:block;color:#a31827;font-weight:650}progress{width:100%;accent-color:#ca1836}
+</style></head>
+<body><header><b>DEMO</b> Fictional bank · No real money</header>
+<main><h1>Troll Bank</h1><nav></nav><div id="view"></div><output role="status"></output><footer><span id="offline">Local demo</span><button id="reset">Reset demo</button></footer></main>
+<script>
+const $=s=>document.querySelector(s),money=c=>(c/100).toLocaleString('en-AU',{style:'currency',currency:'AUD'});
+const fresh=()=>({spend:328417,save:1486240,locked:false,history:[['Sushi Train',-1030],['Metro groceries',-4782],['Harbour Cafe wages',118450]]});
+let s=fresh(),page='Accounts';
+try{s=JSON.parse(localStorage.getItem('trollDemo1'))||s}catch{}
+function show(p,msg=''){
+ page=p;
+ try{localStorage.setItem('trollDemo1',JSON.stringify(s))}catch{msg+=' Changes last for this session only.'}
+ $('output').textContent=msg;
+ $('nav').innerHTML=['Accounts','Transfer','Card'].map(t=>'<button aria-pressed="'+(t===p)+'">'+t+'</button>').join('');
+ const row=(name,n)=>'<article><span>'+name+'</span><b>'+money(n)+'</b></article>';
+ if(p==='Accounts'){
+ $('#view').innerHTML='<section class="hero">Total demo balance<strong>'+money(s.spend+s.save)+'</strong><button id="move">Move money ↗</button></section><section><h2>Accounts</h2>'+row('Everyday spending',s.spend)+row('Flexible savings',s.save)+'<p><small>Savings goal · $20,000</small><progress aria-label="Savings goal" max="2000000" value="'+s.save+'"></progress></p></section><section><h2>Practice activity</h2>'+s.history.map(t=>row(...t)).join('')+'</section>';
+ $('#move').onclick=()=>show('Transfer');
+ }else if(p==='Transfer'){
+ $('#view').innerHTML='<section><h2>Practice transfer</h2><p>Move fictional money between your demo accounts.</p><form><label>Direction<select><option>Everyday → Savings</option><option>Savings → Everyday</option></select></label><label>Amount (AUD)<input required type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00"></label><button class="primary">Simulate transfer</button></form></section><section>'+row('Everyday spending',s.spend)+row('Flexible savings',s.save)+'</section>';
+ $('form').onsubmit=e=>{e.preventDefault();const reverse=$('select').selectedIndex,n=Math.round($('input').valueAsNumber*100);
+ if(!Number.isSafeInteger(n)||n<=0||n>(reverse?s.save:s.spend)){ $('output').textContent='Choose an amount within the demo balance.';return }
+ const change=reverse?n:-n;s.spend+=change;s.save-=change;s.history.unshift([reverse?'From savings':'To savings',change]);s.history.length=Math.min(s.history.length,30);show('Accounts','Practice transfer complete. No money sent.')};
+ }else{
+ $('#view').innerHTML='<section class="hero">TROLL BANK · DEMO<strong>Practice card</strong>NO PAYMENT VALUE</section><section><h2>Card controls</h2><p>Demo card is '+(s.locked?'locked':'unlocked')+'.</p><button class="primary">'+(s.locked?'Unlock':'Lock')+' demo card</button></section>';
+ $('.primary').onclick=()=>{s.locked=!s.locked;show('Card')};
+ }
+}
+$('nav').onclick=e=>{if(e.target.tagName==='BUTTON')show(e.target.textContent)};
+$('#reset').onclick=()=>{if(confirm('Restore the original demo balances and activity?')){s=fresh();show('Accounts','Demo reset.')}};
+show(page);
+if(location.protocol!=='file:'&&'serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>$('#offline').textContent='Offline ready').catch(()=>$('#offline').textContent='Offline setup unavailable');
+</script></body></html>
